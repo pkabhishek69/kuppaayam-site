@@ -328,24 +328,56 @@ form.nl{display:flex;gap:8px;flex-wrap:wrap}form.nl input{flex:1 1 180px;min-hei
 </aside>
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script>
-{
+(async()=>{
 const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,FINE=matchMedia('(pointer:fine)').matches;
 const inr=n=>'₹'+n.toLocaleString('en-IN');
 let uid=0;
 
-const P=[
+const SIZES=['S','M','L','XL','XXL'];
+let P=[
  {id:'oxford',n:'Oxford Button-Down Shirt',type:'shirt',price:1499,tag:'NEW',cat:'Shirts',w:1,d:'A short-sleeve cotton Oxford shirt with a button-down collar and a clean single placket. Soft, breathable and easy to dress up or down.',fab:'Cotton Oxford',fit:'Regular',v:[['Brick Red','ox-red','#9f1521'],['Mustard','ox-mustard','#d09d26'],['Coffee','ox-brown','#5f4336'],['Sage','ox-sage','#afa769'],['Stone Grey','ox-grey','#a8a5a0'],['Peach','ox-peach','#eecfba'],['Olive','ox-olive','#7d6d53'],['Taupe','ox-taupe','#c9af9e']]},
  {id:'every',n:'Everyday Heavy Tee',type:'tee',price:899,cat:'Tees',w:1.05,d:'A 240 gsm heavyweight cotton tee with a dropped shoulder. Holds its shape wash after wash.',fab:'240 gsm cotton',fit:'Oversized',v:[['White','tee','#f6f6f3']]},
  {id:'mid',n:'Midnight Black Tee',type:'tee',price:999,cat:'Tees',w:.98,d:'A deep black cotton tee with a neat crew neck. The one you will reach for first.',fab:'220 gsm cotton',fit:'Regular',v:[['Black','black-tee','#141416']]},
  {id:'boxy',n:'Boxy Crop Tee',type:'tee',price:799,was:999,tag:'-20%',cat:'Tees',w:.98,d:'A cropped, boxy cotton tee with a wide neck. Pairs with high-waist trousers.',fab:'Cotton jersey',fit:'Boxy, cropped',v:[['White','boxy','#f6f6f3']]},
 ];
-const RAIL=[['oxford',0],['oxford',1],['oxford',2],['every',0],['oxford',3],['oxford',4],['mid',0],['oxford',5],['oxford',6],['boxy',0],['oxford',7]];
-const IMG=f=>`img/${f}.webp`;
+let RAIL=[['oxford',0],['oxford',1],['oxford',2],['every',0],['oxford',3],['oxford',4],['mid',0],['oxford',5],['oxford',6],['boxy',0],['oxford',7]];
+const IMG=f=>/[/.]/.test(f)?f:`img/${f}.webp`;
+const CFG=window.KCC_CONFIG||{};
+let LIVE=false;
+async function loadRemote(){
+ if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase)return null;
+ try{
+  const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  const {data,error}=await Promise.race([sb.from('products').select('*').eq('active',true).order('sort',{ascending:true}).order('created_at',{ascending:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),8000))]);
+  if(error||!data||!data.length)return null;
+  return data.map(r=>{
+   const sizes=r.sizes&&typeof r.sizes==='object'?r.sizes:{};
+   const q=Object.values(sizes).filter(x=>x!==null&&x!==''&&!isNaN(x)).map(Number);
+   const tracked=q.length>0&&q.length===Object.keys(sizes).length,total=q.reduce((a,b)=>a+b,0);
+   const tag=tracked&&total===0?'SOLD OUT':r.tag||(tracked&&total>0&&total<=3?`ONLY ${total} LEFT`:'');
+   return{id:String(r.id),n:r.name||'Untitled',type:/tee|t-shirt|tshirt/i.test(r.category||'')?'tee':'shirt',price:Number(r.price)||0,was:Number(r.compare_price)||0,tag,cat:r.category||'Shirts',w:Number(r.scale)||1,d:r.description||'',fab:r.fabric||'—',fit:r.fit||'—',rail:r.on_rail!==false,sizes,
+    v:(Array.isArray(r.colors)?r.colors:[]).filter(c=>c&&/^(https:\/\/|img\/)/.test(c.img||'')).map(c=>[c.name||'Default',c.img,/^#[0-9a-f]{6}$/i.test(c.hex||'')?c.hex:'#8a8f99'])};
+  }).filter(p=>p.v.length);
+ }catch(e){console.warn('Products could not load, showing demo products',e);return null}
+}
+const remote=await loadRemote();
+if(remote&&remote.length){
+ P=remote;LIVE=true;
+ const lists=P.filter(p=>p.rail).map(p=>p.v.map((_,k)=>[p.id,k]));RAIL=[];
+ for(let i=0;lists.some(l=>l[i]);i++)lists.forEach(l=>{if(l[i])RAIL.push(l[i])});
+ RAIL=RAIL.slice(0,16);if(!RAIL.length)RAIL=P.flatMap(p=>p.v.map((_,k)=>[p.id,k])).slice(0,16);
+}
+const sizesOf=p=>{const k=Object.keys(p.sizes||{});return k.length?k:SIZES};
+const stockOf=(p,s)=>{const v=p.sizes&&p.sizes[s];return v===null||v===undefined||v===''?null:Number(v)};
+const okSize=(p,s)=>stockOf(p,s)!==0;
+const defSize=p=>{const L=sizesOf(p).filter(s=>okSize(p,s));return L.includes('M')?'M':L[0]||''};
 const hook='<svg class="hk" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 46 V22 C20 6 36 4 36 16" fill="none" stroke="#9aa2ae" stroke-width="3.4" stroke-linecap="round"/></svg>';
-function photo(p,k=0,cls=''){const v=p.v[k]||p.v[0];return`<img class="${cls}" src="${IMG(v[1])}" alt="${p.n} in ${v[0]}" loading="lazy" draggable="false">`}
-const SIZES=['S','M','L','XL','XXL'];
+function photo(p,k=0,cls=''){const v=p.v[k]||p.v[0];return`<img class="${cls}" src="${esc(IMG(v[1]))}" alt="${esc(p.n)} in ${esc(v[0])}" loading="lazy" draggable="false">`}
 
 const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
 function sil(t,half,back){
@@ -419,24 +451,24 @@ if(FINE&&!RM){
 
 /* rail */
 const rail=$('#rail'),track=$('#track'),giant=$('#giant');
-const cats=['All','Shirts','Tees'];
+const cats=['All',...new Set(P.map(p=>p.cat))];
 let filt='All',items=[],hov=-1,sel=0;
-$('#chips').insertAdjacentHTML('beforeend',cats.map(c=>`<button class="chip" aria-pressed="${c==='All'}" data-c="${c}">${c}</button>`).join(''));
+$('#chips').insertAdjacentHTML('beforeend',cats.map(c=>`<button class="chip" aria-pressed="${c==='All'}" data-c="${esc(c)}">${esc(c)}</button>`).join(''));
 const pill=$('#pill');
 function movePill(){const b=$('#chips .chip[aria-pressed=true]');pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px'}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filt=b.dataset.c;for(const x of $('#chips').querySelectorAll('.chip'))x.setAttribute('aria-pressed',x===b);movePill();buildRail()});
-const tagCls=t=>t==='-20%'?'red':t==='NEW'?'blk':'';
+const tagCls=t=>/%|SALE/i.test(t)?'red':/NEW|SOLD/i.test(t)?'blk':'';
 function buildRail(){
  const L=RAIL.map(([id,k])=>({p:P.find(x=>x.id===id),k})).filter(o=>filt==='All'||o.p.cat===filt);
  const seen=new Set();
- track.innerHTML=L.map((o,i)=>{const p=o.p,t=p.tag&&!seen.has(p.id)?p.tag:'';seen.add(p.id);return`<div class="it in" style="animation-delay:${i*70}ms" data-id="${p.id}" data-k="${o.k}" role="button" tabindex="0" aria-label="${p.n} in ${p.v[o.k][0]}, ${inr(p.price)}. Open fitting view"><div class="sh"><div class="g" style="--s:${p.w}">${hook}${photo(p,o.k,'pi')}${t?`<span class="tag ${tagCls(t)}">${t}</span>`:''}</div></div></div>`}).join('');
+ track.innerHTML=L.map((o,i)=>{const p=o.p,t=p.tag&&!seen.has(p.id)?p.tag:'';seen.add(p.id);return`<div class="it in" style="animation-delay:${i*70}ms" data-id="${esc(p.id)}" data-k="${o.k}" role="button" tabindex="0" aria-label="${esc(p.n)} in ${esc(p.v[o.k][0])}, ${inr(p.price)}. Open fitting view"><div class="sh"><div class="g" style="--s:${p.w}">${hook}${photo(p,o.k,'pi')}${t?`<span class="tag ${tagCls(t)}">${esc(t)}</span>`:''}</div></div></div>`}).join('');
  items=[...track.children].map(el=>({el,sh:el.firstChild,g:el.firstChild.firstChild,p:P.find(x=>x.id===el.dataset.id),k:+el.dataset.k,a:0,v:RM?0:(Math.random()-.5)*2,x:0,s:1,y:0}));
  hov=-1;setInfo(0,true);
 }
 function setInfo(i,force){
  const it=items[i];if(!it||(!force&&i===sel))return;sel=i;const p=it.p;
- $('#nm').innerHTML=p.n.split('').map((ch,k)=>ch===' '?' ':`<span style="animation-delay:${k*18}ms">${ch}</span>`).join('');
- $('#pr').innerHTML=(p.was?`<s>${inr(p.was)}</s>`:'')+inr(p.price)+' · '+p.v[it.k][0]+' · '+p.cat.replace(/s$/,'');
+ $('#nm').innerHTML=[...p.n].map((ch,k)=>ch===' '?' ':`<span style="animation-delay:${k*18}ms">${esc(ch)}</span>`).join('');
+ $('#pr').innerHTML=(p.was?`<s>${inr(p.was)}</s>`:'')+inr(p.price)+' · '+esc(p.v[it.k][0])+' · '+esc(p.cat.replace(/s$/,''));
  rail.style.setProperty('--glow',lum(p.v[it.k][2])>.85?'#2462ff':p.v[it.k][2]);
 }
 let lx=null,rects=[];
@@ -478,6 +510,7 @@ const LB=[
  {n:'Everyday tees',d:'Heavy cotton tees that keep their shape.',img:'lb-tee',p:'every',k:0},
  {n:'Celebration colour',d:'Bright festive pieces, styled with a white mundu.',img:'lb-festive',p:'oxford',k:1},
 ];
+if(LIVE)LB.forEach((l,i)=>{const p=P[i%P.length];l.p=p.id;l.k=0});
 $('#lt').innerHTML=LB.map((l,i)=>`<article class="lp" data-id="${l.p}" data-k="${l.k}"><img class="bgp" src="img/${l.img}.jpg" alt="" loading="lazy"><div class="no">0${i+1}</div><div class="tx"><h3>${l.n}</h3><p>${l.d}</p><button class="btn">Shop the look</button></div></article>`).join('');
 $('#lt').addEventListener('click',e=>{const b=e.target.closest('.lp');if(b)openFromId(b.dataset.id,+b.dataset.k)});
 const look=$('#look'),lt=$('#lt'),lprog=$('#lprog');
@@ -491,22 +524,26 @@ document.querySelectorAll('.rv,#steps').forEach(el=>io.observe(el));
 
 /* fitting room */
 const fitS={a:0,v:0};
-const OX=P.find(p=>p.id==='oxford');
+const OX=P.find(p=>p.id==='oxford')||[...P].sort((a,b)=>b.v.length-a.v.length)[0];
 const FITS={S:'Chest 38 in · Length 27 in',M:'Chest 40 in · Length 28 in',L:'Chest 42 in · Length 29 in',XL:'Chest 44 in · Length 30 in',XXL:'Chest 46 in · Length 31 in'};
-const fit={k:0,size:'M'};
-$('#fCol').innerHTML=OX.v.map((v,k)=>`<button aria-pressed="${k===0}" data-k="${k}" aria-label="${v[0]}"><img src="${IMG(v[1])}" alt="" loading="lazy">${v[0]}</button>`).join('');
-$('#fSz').innerHTML=SIZES.map(s=>`<button aria-pressed="${s==='M'}" data-v="${s}">${s}</button>`).join('');
+const fit={k:0,size:defSize(OX)};
+$('#fCol').innerHTML=OX.v.map((v,k)=>`<button aria-pressed="${k===0}" data-k="${k}" aria-label="${esc(v[0])}"><img src="${esc(IMG(v[1]))}" alt="" loading="lazy">${esc(v[0])}</button>`).join('');
+$('#fSz').innerHTML=sizesOf(OX).map(s=>`<button aria-pressed="${s===fit.size}" data-v="${esc(s)}" ${stockOf(OX,s)===0?'disabled style="opacity:.35;text-decoration:line-through"':''}>${esc(s)}</button>`).join('');
 function fRender(sw){
  const v=OX.v[fit.k],g=$('#fitG'),old=g.querySelector('img');
- const put=()=>{g.innerHTML=hook+`<img src="${IMG(v[1])}" alt="${OX.n} in ${v[0]}">`};
+ const put=()=>{g.innerHTML=hook+`<img src="${esc(IMG(v[1]))}" alt="${esc(OX.n)} in ${esc(v[0])}">`};
  if(old&&sw&&!RM){old.classList.add('fade');setTimeout(put,180)}else put();
- $('#fColN').textContent=v[0];$('#fitP').textContent=inr(OX.price);$('#fFit').textContent=`Size ${fit.size}: ${FITS[fit.size]}. Regular fit, true to size.`;
+ $('#fColN').textContent=v[0];$('#fitP').textContent=inr(OX.price);
+ const st=stockOf(OX,fit.size);
+ $('#fFit').textContent=fit.size?`Size ${fit.size}${FITS[fit.size]&&!LIVE?': '+FITS[fit.size]:''}.${st!==null&&st>0&&st<=5?' Only '+st+' left in this size.':''} ${esc(OX.fit)!=='—'?OX.fit+' fit.':''}`:'Sold out in every size.';
+ $('#fAdd').disabled=!fit.size;
  if(sw&&!RM)fitS.v+=4;
 }
 $('#fCol').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit.k=+b.dataset.k;for(const x of $('#fCol').children)x.setAttribute('aria-pressed',x===b);fRender(true)};
-$('#fSz').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit.size=b.dataset.v;for(const x of $('#fSz').children)x.setAttribute('aria-pressed',x===b);fRender(false)};
+$('#fSz').onclick=e=>{const b=e.target.closest('button:not([disabled])');if(!b)return;fit.size=b.dataset.v;for(const x of $('#fSz').children)x.setAttribute('aria-pressed',x===b);fRender(false)};
 fRender(false);
-$('#fAdd').onclick=e=>add({pid:'oxford',n:OX.n,price:OX.price,size:fit.size,color:fit.k},e.currentTarget);
+$('#fAdd').onclick=e=>add({pid:OX.id,n:OX.n,price:OX.price,size:fit.size,color:fit.k},e.currentTarget);
+$('#fit .opts>p').textContent=`Try every colour of the ${OX.n}. Tap a colour to hang it on the rod, pick your size and add it to your bag.`;
 
 /* main loop */
 let mqHalf=0;
@@ -536,13 +573,14 @@ const modal=$('#modal'),ov=$('#ov');
 let mi=0,mCol=0,mSize='M';
 const mRender=()=>{const p=items[mi].p;$('#mG').innerHTML=photo(p,mCol)};
 function openModal(i){
- if(i<0||!items[i])return;mi=i;mCol=items[i].k||0;mSize='M';const p=items[i].p;
+ if(i<0||!items[i])return;mi=i;mCol=items[i].k||0;const p=items[i].p;mSize=defSize(p);
  $('#mName').textContent=p.n;$('#mTag').textContent=p.tag||p.cat.replace(/s$/,'');
  $('#mPr').innerHTML=(p.was?`<s>${inr(p.was)}</s>`:'')+inr(p.price);$('#mDesc').textContent=p.d;
- $('#mDl').innerHTML=`<dt>Fabric</dt><dd>${p.fab}</dd><dt>Fit</dt><dd>${p.fit}</dd><dt>Care</dt><dd>Cold wash, line dry in shade</dd>`;
- $('#mCol').innerHTML=p.v.map((c,k)=>`<button aria-pressed="${k===mCol}" aria-label="${c[0]}" style="background:${c[2]}" data-k="${k}"></button>`).join('');
+ $('#mDl').innerHTML=`<dt>Fabric</dt><dd>${esc(p.fab)}</dd><dt>Fit</dt><dd>${esc(p.fit)}</dd><dt>Care</dt><dd>Cold wash, line dry in shade</dd>`;
+ $('#mCol').innerHTML=p.v.map((c,k)=>`<button aria-pressed="${k===mCol}" aria-label="${esc(c[0])}" style="background:${c[2]}" data-k="${k}"></button>`).join('');
  $('#mColN').textContent=p.v[mCol][0];
- $('#mSz').innerHTML=SIZES.map(s=>`<button aria-pressed="${s==='M'}" data-s="${s}">${s}</button>`).join('');
+ $('#mSz').innerHTML=sizesOf(p).map(s=>{const st=stockOf(p,s);return`<button aria-pressed="${s===mSize}" data-s="${esc(s)}" ${st===0?'disabled title="Sold out" style="opacity:.35;text-decoration:line-through"':''}>${esc(s)}</button>`}).join('');
+ $('#mAdd').disabled=!mSize;$('#mAdd').textContent=mSize?'Add to bag':'Sold out';
  mRender();modal.classList.add('open');ov.classList.add('open');setTimeout(()=>$('#mX').focus(),60);
 }
 const closeM=()=>{modal.classList.remove('open');if(!drawer.classList.contains('open'))ov.classList.remove('open')};
@@ -550,7 +588,7 @@ $('#mX').onclick=closeM;
 $('#mPrev').onclick=()=>openModal((mi-1+items.length)%items.length);
 $('#mNext').onclick=()=>openModal((mi+1)%items.length);
 $('#mCol').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mCol=+b.dataset.k;for(const x of $('#mCol').children)x.setAttribute('aria-pressed',x===b);$('#mColN').textContent=items[mi].p.v[mCol][0];const g=$('#mG');if(RM){mRender();return}g.classList.add('flip');setTimeout(()=>{mRender();g.classList.remove('flip')},250)});
-$('#mSz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mSize=b.dataset.s;for(const x of $('#mSz').children)x.setAttribute('aria-pressed',x===b)});
+$('#mSz').addEventListener('click',e=>{const b=e.target.closest('button:not([disabled])');if(!b)return;mSize=b.dataset.s;for(const x of $('#mSz').children)x.setAttribute('aria-pressed',x===b)});
 $('#mAdd').onclick=e=>{const p=items[mi].p;add({pid:p.id,n:p.n,price:p.price,size:mSize,color:mCol},e.currentTarget)};
 const mst=$('#mst');
 mst.addEventListener('pointermove',e=>{const g=$('#mG');if(e.pointerType!=='mouse'||e.target.closest('button')){mst.classList.remove('zoom');g.style.transform='';return}
@@ -561,12 +599,12 @@ mst.addEventListener('pointerleave',()=>{mst.classList.remove('zoom');$('#mG').s
 function buildGrid(){
  const s=$('#sort').value;let L=[];P.forEach(p=>p.v.forEach((v,k)=>L.push({p,k})));
  if(s==='lo')L.sort((a,b)=>a.p.price-b.p.price);if(s==='hi')L.sort((a,b)=>b.p.price-a.p.price);
- $('#grid').innerHTML=L.map(({p,k},i)=>{const n2=p.v.length>1?(k+1)%p.v.length:-1,t=k===0?p.tag:'';return`<article class="card rv" style="transition-delay:${(i%4)*80}ms"><div class="ci"><i class="glare"></i><div class="ph" data-id="${p.id}" data-k="${k}" role="button" tabindex="0" aria-label="Open ${p.n} in ${p.v[k][0]}"><div class="v ft">${photo(p,k)}</div>${n2>=0?`<div class="v bk">${photo(p,n2)}</div>`:''}${t?`<span class="tag ${tagCls(t)}">${t}</span>`:''}<span class="vw">${n2>=0?'Also in '+p.v[n2][0]:'View details'}</span></div><div class="bd"><h3>${p.type==='shirt'?'Oxford Shirt':p.n}</h3><div class="pr">${p.v.length>1?p.v[k][0]+' · ':''}${p.was?`<s>${inr(p.was)}</s>`:''}${inr(p.price)}</div><div class="dots">${p.v.map((c,j)=>`<i style="background:${c[2]};${j===k?'box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--navy)':''}" title="${c[0]}"></i>`).join('')}</div><button class="btn ghost" data-q="${p.id}" data-k="${k}">Quick add · M</button></div></div></article>`}).join('');
+ $('#grid').innerHTML=L.map(({p,k},i)=>{const n2=p.v.length>1?(k+1)%p.v.length:-1,t=k===0?p.tag:'';return`<article class="card rv" style="transition-delay:${(i%4)*80}ms"><div class="ci"><i class="glare"></i><div class="ph" data-id="${esc(p.id)}" data-k="${k}" role="button" tabindex="0" aria-label="Open ${esc(p.n)} in ${esc(p.v[k][0])}"><div class="v ft">${photo(p,k)}</div>${n2>=0?`<div class="v bk">${photo(p,n2)}</div>`:''}${t?`<span class="tag ${tagCls(t)}">${esc(t)}</span>`:''}<span class="vw">${n2>=0?'Also in '+esc(p.v[n2][0]):'View details'}</span></div><div class="bd"><h3>${LIVE?esc(p.n):p.type==='shirt'?'Oxford Shirt':esc(p.n)}</h3><div class="pr">${p.v.length>1?esc(p.v[k][0])+' · ':''}${p.was?`<s>${inr(p.was)}</s>`:''}${inr(p.price)}</div><div class="dots">${p.v.map((c,j)=>`<i style="background:${c[2]};${j===k?'box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--navy)':''}" title="${esc(c[0])}"></i>`).join('')}</div>${defSize(p)?`<button class="btn ghost" data-q="${esc(p.id)}" data-k="${k}">Quick add · ${esc(defSize(p))}</button>`:'<button class="btn ghost" disabled>Sold out</button>'}</div></div></article>`}).join('');
  $('#grid').querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 $('#sort').onchange=buildGrid;buildGrid();
 const grid=$('#grid');
-grid.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(q){const p=P.find(x=>x.id===q.dataset.q);add({pid:p.id,n:p.n,price:p.price,size:'M',color:+q.dataset.k||0},q);return}
+grid.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(q){const p=P.find(x=>x.id===q.dataset.q);add({pid:p.id,n:p.n,price:p.price,size:defSize(p),color:+q.dataset.k||0},q);return}
  const ph=e.target.closest('.ph');if(ph)openFromId(ph.dataset.id,+ph.dataset.k||0)});
 grid.addEventListener('keydown',e=>{const ph=e.target.closest('.ph');if(ph&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openFromId(ph.dataset.id,+ph.dataset.k||0)}});
 if(FINE&&!RM){
@@ -574,7 +612,7 @@ if(FINE&&!RM){
   ci.style.transform=`rotateY(${(x-.5)*12}deg) rotateX(${(.5-y)*10}deg) translateZ(0)`;ci.style.setProperty('--gx',x*100+'%');ci.style.setProperty('--gy',y*100+'%')});
  grid.addEventListener('pointerout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))c.firstChild.style.transform=''});
 }
-function openFromId(id,k=0){if(!items.some(x=>x.p.id===id&&x.k===k)){filt='All';for(const x of $('#chips').querySelectorAll('.chip'))x.setAttribute('aria-pressed',x.dataset.c==='All');movePill();buildRail()}let i=items.findIndex(x=>x.p.id===id&&x.k===k);if(i<0)i=items.findIndex(x=>x.p.id===id);openModal(i);if(mCol!==k&&items[i].p.v[k]){mCol=k;$('#mCol').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));$('#mColN').textContent=items[i].p.v[k][0];mRender()}}
+function openFromId(id,k=0){if(!items.some(x=>x.p.id===id&&x.k===k)){filt='All';for(const x of $('#chips').querySelectorAll('.chip'))x.setAttribute('aria-pressed',x.dataset.c==='All');movePill();buildRail()}let i=items.findIndex(x=>x.p.id===id&&x.k===k);if(i<0)i=items.findIndex(x=>x.p.id===id);if(i<0){$('#shop').scrollIntoView({behavior:'smooth'});return}openModal(i);if(mCol!==k&&items[i].p.v[k]){mCol=k;$('#mCol').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));$('#mColN').textContent=items[i].p.v[k][0];mRender()}}
 
 /* bag */
 const drawer=$('#drawer');let bag=[];
@@ -587,7 +625,7 @@ function renderBag(){
  const n=bag.reduce((a,x)=>a+x.q,0),sub=bag.reduce((a,x)=>a+x.q*x.price,0);
  $('#bagCount').textContent=n;$('#sub').textContent=inr(sub);
  const need=2999-sub;$('#ship').innerHTML=(need>0?`Add <b>${inr(need)}</b> more for free shipping`:'You have free shipping')+`<div class="tr"><i style="width:${Math.min(100,sub/2999*100)}%"></i></div>`;
- $('#items').innerHTML=bag.length?bag.map((x,i)=>{const p=x.pid&&P.find(q=>q.id===x.pid);const cn=p?(p.v[x.color||0]||p.v[0])[0]:'Made to order';return`<div class="li"><div class="th">${thumb(x)}</div><div><b>${x.n}</b><small>${cn} · Size ${x.size}</small><div class="qty"><button data-d="-1" data-i="${i}" aria-label="Decrease">−</button><span>${x.q}</span><button data-d="1" data-i="${i}" aria-label="Increase">+</button></div></div><div style="text-align:right;font-weight:700">${inr(x.price*x.q)}<button class="rm" data-r="${i}">Remove</button></div></div>`}).join(''):'<div class="empty">Your bag is empty.<br>Pick something off the rail.</div>';
+ $('#items').innerHTML=bag.length?bag.map((x,i)=>{const p=x.pid&&P.find(q=>q.id===x.pid);const cn=p?(p.v[x.color||0]||p.v[0])[0]:'Made to order';return`<div class="li"><div class="th">${thumb(x)}</div><div><b>${esc(x.n)}</b><small>${esc(cn)} · Size ${esc(x.size)}</small><div class="qty"><button data-d="-1" data-i="${i}" aria-label="Decrease">−</button><span>${x.q}</span><button data-d="1" data-i="${i}" aria-label="Increase">+</button></div></div><div style="text-align:right;font-weight:700">${inr(x.price*x.q)}<button class="rm" data-r="${i}">Remove</button></div></div>`}).join(''):'<div class="empty">Your bag is empty.<br>Pick something off the rail.</div>';
  save();
 }
 function add(x,from){
@@ -609,7 +647,7 @@ $('#chk').onclick=()=>{$('#chkMsg').textContent=bag.length?'Demo store: checkout
 renderBag();
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
 $('#nl').addEventListener('submit',e=>{e.preventDefault();$('#nlMsg').textContent='Thanks, you are on the list (demo).';e.target.reset()});
-}
+})();
 </script>
 </body>
 </html>
