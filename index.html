@@ -256,7 +256,7 @@ form.nl{display:flex;gap:8px;flex-wrap:wrap}form.nl input{flex:1 1 180px;min-hei
     <div><h4>Help</h4><a href="#shop">Size guide</a><a href="#shop">Shipping</a><a href="#shop">Exchanges</a><a href="#story">Our story</a></div>
     <div class="fnl"><h4>First look at every drop</h4><form class="nl" id="nl"><input type="email" required placeholder="Your email" aria-label="Email address"><button class="btn">Join</button></form><p id="nlMsg" style="margin:10px 0 0;min-height:1.4em;color:var(--mute)"></p></div>
   </div>
-  <div class="legal"><span>© 2026 Kuppaayam Clothing Company</span><span>Demo storefront · sample products and prices · Photos from Pexels: dayong tien, Marina Podrez, Hanna Pad, Antonio Bracho, Souhityo Das, MART PRODUCTION, the Amritdev</span></div>
+  <div class="legal"><span>© 2026 Kuppaayam Clothing Company</span><span>Demo storefront · sample products and prices · Tee and lookbook photos from Pexels: dayong tien, Marina Podrez, Hanna Pad, Antonio Bracho, Souhityo Das, MART PRODUCTION, the Amritdev</span></div>
 </div></footer>
 
 <style>
@@ -331,15 +331,12 @@ const inr=n=>'₹'+n.toLocaleString('en-IN');
 let uid=0;
 
 const P=[
- {id:'kadal',n:'Kadal Navy Linen Shirt',type:'shirt',price:1899,tag:'NEW',cat:'Shirts',w:1,d:'A washed navy linen shirt with a round neck, short sleeves and a stepped hem. Breathes easy through humid days.',fab:'100% linen',fit:'Relaxed',v:[['Navy','navy-linen','#26364f']]},
- {id:'pearl',n:'Pearl Popover Shirt',type:'shirt',price:1699,cat:'Shirts',w:.96,d:'A soft white linen popover with a band collar and three-button placket. Easy over a mundu or jeans.',fab:'Linen-cotton blend',fit:'Regular',v:[['White','henley','#f4f2ec'],['Azure','henley-blue','#5a87d7']]},
- {id:'sand',n:'Sand Linen Overshirt',type:'shirt',price:2299,tag:'ONLY 3 LEFT',cat:'Shirts',w:.95,d:'A long-sleeve linen overshirt in natural sand, with a hidden placket and a layered front panel.',fab:'100% linen',fit:'Boxy',v:[['Sand','sand-overshirt','#d8cfbd']]},
- {id:'cloud',n:'Cloud Mandarin Shirt',type:'shirt',price:1599,was:1999,tag:'-20%',cat:'Shirts',w:.98,d:'A half-sleeve mandarin-collar shirt in airy linen. Our easiest summer piece.',fab:'Linen',fit:'Relaxed',v:[['Sky','mandarin-sky','#aac8f5'],['White','mandarin','#f4f2ec'],['Sand','mandarin-sand','#e8d6b4']]},
- {id:'every',n:'Everyday Heavy Tee',type:'tee',price:899,tag:'NEW',cat:'Tees',w:1.12,d:'A 240 gsm heavyweight cotton tee with a dropped shoulder. Holds its shape wash after wash.',fab:'240 gsm cotton',fit:'Oversized',v:[['Navy','tee-navy','#3c5596'],['Sky','tee-sky','#a0c3f5'],['White','tee','#f6f6f3']]},
- {id:'mid',n:'Midnight Black Tee',type:'tee',price:999,cat:'Tees',w:1.02,d:'A deep black cotton tee with a neat crew neck. The one you will reach for first.',fab:'220 gsm cotton',fit:'Regular',v:[['Black','black-tee','#141416']]},
- {id:'boxy',n:'Boxy Crop Tee',type:'tee',price:799,was:999,tag:'-20%',cat:'Tees',w:1.02,d:'A cropped, boxy cotton tee with a wide neck. Pairs with high-waist trousers.',fab:'Cotton jersey',fit:'Boxy, cropped',v:[['Ice','boxy-ice','#cddcf8'],['White','boxy','#f6f6f3']]},
+ {id:'oxford',n:'Oxford Button-Down Shirt',type:'shirt',price:1499,tag:'NEW',cat:'Shirts',w:1,d:'A short-sleeve cotton Oxford shirt with a button-down collar and a clean single placket. Soft, breathable and easy to dress up or down.',fab:'Cotton Oxford',fit:'Regular',v:[['Brick Red','ox-red','#9f1521'],['Mustard','ox-mustard','#d09d26'],['Coffee','ox-brown','#5f4336'],['Sage','ox-sage','#afa769'],['Stone Grey','ox-grey','#a8a5a0'],['Peach','ox-peach','#eecfba'],['Olive','ox-olive','#7d6d53'],['Taupe','ox-taupe','#c9af9e']]},
+ {id:'every',n:'Everyday Heavy Tee',type:'tee',price:899,cat:'Tees',w:1.05,d:'A 240 gsm heavyweight cotton tee with a dropped shoulder. Holds its shape wash after wash.',fab:'240 gsm cotton',fit:'Oversized',v:[['White','tee','#f6f6f3']]},
+ {id:'mid',n:'Midnight Black Tee',type:'tee',price:999,cat:'Tees',w:.98,d:'A deep black cotton tee with a neat crew neck. The one you will reach for first.',fab:'220 gsm cotton',fit:'Regular',v:[['Black','black-tee','#141416']]},
+ {id:'boxy',n:'Boxy Crop Tee',type:'tee',price:799,was:999,tag:'-20%',cat:'Tees',w:.98,d:'A cropped, boxy cotton tee with a wide neck. Pairs with high-waist trousers.',fab:'Cotton jersey',fit:'Boxy, cropped',v:[['White','boxy','#f6f6f3']]},
 ];
-const RAIL=[['kadal',0],['cloud',0],['sand',0],['every',0],['pearl',0],['mid',0],['cloud',1],['every',1],['boxy',0],['pearl',1],['every',2],['cloud',2]];
+const RAIL=[['oxford',0],['oxford',1],['oxford',2],['every',0],['oxford',3],['oxford',4],['mid',0],['oxford',5],['oxford',6],['boxy',0],['oxford',7]];
 const IMG=f=>`img/${f}.webp`;
 const hook='<svg class="hk" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 46 V22 C20 6 36 4 36 16" fill="none" stroke="#9aa2ae" stroke-width="3.4" stroke-linecap="round"/></svg>';
 function photo(p,k=0,cls=''){const v=p.v[k]||p.v[0];return`<img class="${cls}" src="${IMG(v[1])}" alt="${p.n} in ${v[0]}" loading="lazy" draggable="false">`}
@@ -435,7 +432,7 @@ function setInfo(i,force){
  const it=items[i];if(!it||(!force&&i===sel))return;sel=i;const p=it.p;
  $('#nm').innerHTML=p.n.split('').map((ch,k)=>ch===' '?' ':`<span style="animation-delay:${k*18}ms">${ch}</span>`).join('');
  $('#pr').innerHTML=(p.was?`<s>${inr(p.was)}</s>`:'')+inr(p.price)+' · '+p.v[it.k][0]+' · '+p.cat.replace(/s$/,'');
- rail.style.setProperty('--glow',p.v[it.k][2]==='#f4f2ec'||p.v[it.k][2]==='#f6f6f3'?'#2462ff':p.v[it.k][2]);
+ rail.style.setProperty('--glow',lum(p.v[it.k][2])>.85?'#2462ff':p.v[it.k][2]);
 }
 let lx=null,rects=[];
 const measure=()=>{rects=items.map(it=>{const r=it.el.getBoundingClientRect();return{c:r.left+r.width/2,w:r.width,t:r.top,b:r.bottom}})};
@@ -463,7 +460,7 @@ buildRail();
 document.fonts&&document.fonts.ready.then(movePill);movePill();addEventListener('resize',movePill);
 
 /* marquee */
-const words=['Linen shirts','Heavy tees','Mandarin collars','Boxy crops','Popover shirts','Everyday whites'];
+const words=['Oxford shirts','Eight colours','Button-down collars','Heavy tees','Boxy crops','Everyday wear'];
 const mqT=words.map((x,i)=>`<span class="${i%2?'o':''}">${x}</span><i>✦</i>`).join('');
 const mq=$('#mq');mq.innerHTML=mqT+mqT+mqT+mqT;
 let mqX=0,mqV=0,lastY=scrollY,mqDir=1;
@@ -471,13 +468,13 @@ addEventListener('scroll',()=>{const d=scrollY-lastY;lastY=scrollY;mqV+=d*.08;if
 
 /* lookbook */
 const LB=[
- {n:'Linen days',d:'Breathable linen shirts for long humid afternoons.',img:'lb-linen',p:'sand'},
- {n:'Festive blues',d:'Printed kurtas and crisp layers for weddings and Onam.',img:'lb-kurta',p:'kadal'},
- {n:'Everyday tees',d:'Heavy cotton tees that keep their shape.',img:'lb-tee',p:'every'},
- {n:'Celebration colour',d:'Bright festive pieces, styled with a white mundu.',img:'lb-festive',p:'cloud'},
+ {n:'Easy shirting',d:'Breathable cotton shirts for long humid afternoons.',img:'lb-linen',p:'oxford',k:6},
+ {n:'Festive blues',d:'Printed kurtas and crisp layers for weddings and Onam.',img:'lb-kurta',p:'oxford',k:0},
+ {n:'Everyday tees',d:'Heavy cotton tees that keep their shape.',img:'lb-tee',p:'every',k:0},
+ {n:'Celebration colour',d:'Bright festive pieces, styled with a white mundu.',img:'lb-festive',p:'oxford',k:1},
 ];
-$('#lt').innerHTML=LB.map((l,i)=>`<article class="lp" data-id="${l.p}"><img class="bgp" src="img/${l.img}.jpg" alt="" loading="lazy"><div class="no">0${i+1}</div><div class="tx"><h3>${l.n}</h3><p>${l.d}</p><button class="btn">Shop the look</button></div></article>`).join('');
-$('#lt').addEventListener('click',e=>{const b=e.target.closest('.lp');if(b)openFromId(b.dataset.id)});
+$('#lt').innerHTML=LB.map((l,i)=>`<article class="lp" data-id="${l.p}" data-k="${l.k}"><img class="bgp" src="img/${l.img}.jpg" alt="" loading="lazy"><div class="no">0${i+1}</div><div class="tx"><h3>${l.n}</h3><p>${l.d}</p><button class="btn">Shop the look</button></div></article>`).join('');
+$('#lt').addEventListener('click',e=>{const b=e.target.closest('.lp');if(b)openFromId(b.dataset.id,+b.dataset.k)});
 const look=$('#look'),lt=$('#lt'),lprog=$('#lprog');
 const MOB=()=>innerWidth<=760;
 function sizeLook(){look.style.height=MOB()?'auto':(lt.scrollWidth-innerWidth+innerHeight+120)+'px'}
@@ -555,26 +552,27 @@ mst.addEventListener('pointerleave',()=>{mst.classList.remove('zoom');$('#mG').s
 
 /* grid */
 function buildGrid(){
- const s=$('#sort').value;let L=[...P];if(s==='lo')L.sort((a,b)=>a.price-b.price);if(s==='hi')L.sort((a,b)=>b.price-a.price);
- $('#grid').innerHTML=L.map((p,i)=>`<article class="card rv" style="transition-delay:${(i%4)*80}ms"><div class="ci"><i class="glare"></i><div class="ph" data-id="${p.id}" role="button" tabindex="0" aria-label="Open ${p.n}"><div class="v ft">${photo(p,0)}</div>${p.v[1]?`<div class="v bk">${photo(p,1)}</div>`:''}${p.tag?`<span class="tag ${tagCls(p.tag)}">${p.tag}</span>`:''}<span class="vw">${p.v[1]?'Also in '+p.v[1][0]:'View details'}</span></div><div class="bd"><h3>${p.n}</h3><div class="pr">${p.was?`<s>${inr(p.was)}</s>`:''}${inr(p.price)}</div><div class="dots">${p.v.map(c=>`<i style="background:${c[2]}" title="${c[0]}"></i>`).join('')}</div><button class="btn ghost" data-q="${p.id}">Quick add · M</button></div></div></article>`).join('');
+ const s=$('#sort').value;let L=[];P.forEach(p=>p.v.forEach((v,k)=>L.push({p,k})));
+ if(s==='lo')L.sort((a,b)=>a.p.price-b.p.price);if(s==='hi')L.sort((a,b)=>b.p.price-a.p.price);
+ $('#grid').innerHTML=L.map(({p,k},i)=>{const n2=p.v.length>1?(k+1)%p.v.length:-1,t=k===0?p.tag:'';return`<article class="card rv" style="transition-delay:${(i%4)*80}ms"><div class="ci"><i class="glare"></i><div class="ph" data-id="${p.id}" data-k="${k}" role="button" tabindex="0" aria-label="Open ${p.n} in ${p.v[k][0]}"><div class="v ft">${photo(p,k)}</div>${n2>=0?`<div class="v bk">${photo(p,n2)}</div>`:''}${t?`<span class="tag ${tagCls(t)}">${t}</span>`:''}<span class="vw">${n2>=0?'Also in '+p.v[n2][0]:'View details'}</span></div><div class="bd"><h3>${p.type==='shirt'?'Oxford Shirt':p.n}</h3><div class="pr">${p.v.length>1?p.v[k][0]+' · ':''}${p.was?`<s>${inr(p.was)}</s>`:''}${inr(p.price)}</div><div class="dots">${p.v.map((c,j)=>`<i style="background:${c[2]};${j===k?'box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--navy)':''}" title="${c[0]}"></i>`).join('')}</div><button class="btn ghost" data-q="${p.id}" data-k="${k}">Quick add · M</button></div></div></article>`}).join('');
  $('#grid').querySelectorAll('.rv').forEach(el=>io.observe(el));
 }
 $('#sort').onchange=buildGrid;buildGrid();
 const grid=$('#grid');
-grid.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(q){const p=P.find(x=>x.id===q.dataset.q);add({pid:p.id,n:p.n,price:p.price,size:'M',color:0},q);return}
- const ph=e.target.closest('.ph');if(ph)openFromId(ph.dataset.id)});
-grid.addEventListener('keydown',e=>{const ph=e.target.closest('.ph');if(ph&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openFromId(ph.dataset.id)}});
+grid.addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(q){const p=P.find(x=>x.id===q.dataset.q);add({pid:p.id,n:p.n,price:p.price,size:'M',color:+q.dataset.k||0},q);return}
+ const ph=e.target.closest('.ph');if(ph)openFromId(ph.dataset.id,+ph.dataset.k||0)});
+grid.addEventListener('keydown',e=>{const ph=e.target.closest('.ph');if(ph&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openFromId(ph.dataset.id,+ph.dataset.k||0)}});
 if(FINE&&!RM){
  grid.addEventListener('pointermove',e=>{const c=e.target.closest('.card');if(!c)return;const ci=c.firstChild,r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   ci.style.transform=`rotateY(${(x-.5)*12}deg) rotateX(${(.5-y)*10}deg) translateZ(0)`;ci.style.setProperty('--gx',x*100+'%');ci.style.setProperty('--gy',y*100+'%')});
  grid.addEventListener('pointerout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))c.firstChild.style.transform=''});
 }
-function openFromId(id){if(!items.some(x=>x.p.id===id)){filt='All';for(const x of $('#chips').querySelectorAll('.chip'))x.setAttribute('aria-pressed',x.dataset.c==='All');movePill();buildRail()}openModal(items.findIndex(x=>x.p.id===id))}
+function openFromId(id,k=0){if(!items.some(x=>x.p.id===id&&x.k===k)){filt='All';for(const x of $('#chips').querySelectorAll('.chip'))x.setAttribute('aria-pressed',x.dataset.c==='All');movePill();buildRail()}let i=items.findIndex(x=>x.p.id===id&&x.k===k);if(i<0)i=items.findIndex(x=>x.p.id===id);openModal(i);if(mCol!==k&&items[i].p.v[k]){mCol=k;$('#mCol').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));$('#mColN').textContent=items[i].p.v[k][0];mRender()}}
 
 /* bag */
 const drawer=$('#drawer');let bag=[];
-try{bag=JSON.parse(localStorage.getItem('kcc-bag2')||'[]')}catch(e){bag=[]}
-const save=()=>{try{localStorage.setItem('kcc-bag2',JSON.stringify(bag))}catch(e){}};
+try{bag=JSON.parse(localStorage.getItem('kcc-bag3')||'[]')}catch(e){bag=[]}
+const save=()=>{try{localStorage.setItem('kcc-bag3',JSON.stringify(bag))}catch(e){}};
 const key=x=>JSON.stringify([x.pid,x.custom,x.size,x.color]);
 function thumb(x){if(x.custom)return garment(custP(x.custom),{hanger:false,mono:x.custom.mono});const p=P.find(q=>q.id===x.pid);return p?photo(p,x.color||0):''}
 function renderBag(){
