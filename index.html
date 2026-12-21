@@ -160,8 +160,16 @@ nav.top .wrap{display:flex;align-items:center;gap:24px;height:76px}
 .mirror::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 48%,transparent 56%);transform:translateX(-100%);animation:shine 5s ease-in-out infinite}
 @keyframes shine{40%,100%{transform:translateX(100%)}}
 .mirror .rod{position:absolute;top:9%;left:12%;right:12%;height:9px;border-radius:5px;background:linear-gradient(#fff,#9aa1ad 50%,#6e7581)}
-.mirror .g{width:min(62%,330px);transform-origin:50% 2.5%;margin-top:-2%;position:relative}
-.mirror svg{display:block;width:100%;filter:drop-shadow(0 24px 20px rgba(8,25,60,.25))}
+.mirror .g{width:min(66%,360px);transform-origin:50% 0;margin-top:4%;position:relative;padding-top:40px}
+.mirror .hk{position:absolute;top:-6px;left:50%;width:28px;height:50px;margin-left:-14px;overflow:visible}
+.mirror .g img{display:block;width:100%;filter:drop-shadow(0 24px 20px rgba(8,25,60,.25));transition:opacity .25s}
+.mirror .g img.fade{opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:420px}
+.thumbs button{border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute);min-height:44px;transition:transform .2s,box-shadow .2s}
+.thumbs button img{width:70%;aspect-ratio:1;object-fit:contain}
+.thumbs button:hover{transform:translateY(-3px)}
+.thumbs button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--navy);color:var(--navy)}
+.fg2{margin:0;color:var(--mute);font-size:15px;max-width:44ch}
 .mirror .pz{position:absolute;bottom:18px;left:18px;background:var(--navy);color:#fff;border-radius:999px;padding:10px 18px;font:500 16px var(--disp)}
 .opts h2{margin-bottom:12px}.opts>p{color:var(--mute);margin:0 0 24px;max-width:46ch}
 .og{margin:0 0 18px}.og label,.og .lb{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:8px}
@@ -179,14 +187,11 @@ nav.top .wrap{display:flex;align-items:center;gap:24px;height:76px}
   <div class="mirror rv"><div class="rod"></div><div class="g" id="fitG"></div><div class="pz" id="fitP"></div></div>
   <div class="opts rv">
     <h2>Fitting room</h2>
-    <p>Build your own piece. Pick the cut, cloth and sleeve, then stitch your initials on the chest.</p>
-    <div class="og"><span class="lb">Cut</span><div class="seg" id="fType"></div></div>
-    <div class="og"><span class="lb">Cloth colour</span><div class="sw" id="fCol"></div></div>
-    <div class="og"><span class="lb">Weave</span><div class="seg" id="fPat"></div></div>
-    <div class="og"><span class="lb">Sleeve</span><div class="seg" id="fSl"></div></div>
-    <div class="og"><label for="fMono">Initials, up to 3 letters (+₹199)</label><input id="fMono" maxlength="3" placeholder="ABK" autocomplete="off"></div>
+    <p>Try every colour of the Oxford button-down. Tap a colour to hang it on the rod, pick your size and add it to your bag.</p>
+    <div class="og"><span class="lb">Colour · <span id="fColN"></span></span><div class="thumbs" id="fCol"></div></div>
     <div class="og"><span class="lb">Size</span><div class="seg" id="fSz"></div></div>
-    <button class="btn mag" id="fAdd">Add custom piece to bag</button>
+    <div class="og"><span class="lb">Fit guide</span><p class="fg2" id="fFit"></p></div>
+    <button class="btn mag" id="fAdd">Add to bag</button>
   </div>
 </div></section>
 
@@ -486,20 +491,22 @@ document.querySelectorAll('.rv,#steps').forEach(el=>io.observe(el));
 
 /* fitting room */
 const fitS={a:0,v:0};
-const FT=[['shirt','Shirt',1599],['kurta','Kurta',1999],['tee','Tee',799],['hoodie','Hoodie',2199]];
-const FC=['#0a2f72','#2462ff','#f3f1ea','#2f5d8a','#9c4f5e','#8a5a35','#2c2d31','#5f6b45'];
-const FPt=[['','Plain'],['pin','Pinstripe'],['stripe','Bold stripe'],['check','Check']];
-const fit={type:'shirt',col:'#2462ff',pat:'',sl:'full',mono:'',size:'M'};
-const seg=(el,arr,k)=>{el.innerHTML=arr.map(a=>`<button aria-pressed="${fit[k]===a[0]}" data-v="${a[0]}">${a[1]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;fit[k]=b.dataset.v;for(const x of el.children)x.setAttribute('aria-pressed',x===b);fRender(true)}};
-seg($('#fType'),FT,'type');seg($('#fPat'),FPt,'pat');seg($('#fSl'),[['full','Full'],['half','Half']],'sl');seg($('#fSz'),SIZES.map(s=>[s,s]),'size');
-$('#fCol').innerHTML=FC.map(c=>`<button aria-pressed="${c===fit.col}" aria-label="Colour ${c}" style="background:${c}" data-c="${c}"></button>`).join('');
-$('#fCol').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit.col=b.dataset.c;for(const x of $('#fCol').children)x.setAttribute('aria-pressed',x===b);fRender(true)};
-$('#fMono').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');fit.mono=e.target.value;fRender(false)};
-const fPrice=()=>FT.find(x=>x[0]===fit.type)[2]+(fit.pat?200:0)+(fit.mono?199:0);
-const custP=f=>({type:f.type,sleeve:f.type==='tee'?'':f.sl,pat:f.pat,pc:lum(f.col)<.4?'#cfd8ea':'#0a2f72',cols:[['',f.col]]});
-function fRender(sw){$('#fitG').innerHTML=garment(custP(fit),{print:'',mono:fit.mono});$('#fitP').textContent=inr(fPrice());$('#fSl').parentElement.style.opacity=fit.type==='tee'?.4:1;if(sw&&!RM)fitS.v+=4}
+const OX=P.find(p=>p.id==='oxford');
+const FITS={S:'Chest 38 in · Length 27 in',M:'Chest 40 in · Length 28 in',L:'Chest 42 in · Length 29 in',XL:'Chest 44 in · Length 30 in',XXL:'Chest 46 in · Length 31 in'};
+const fit={k:0,size:'M'};
+$('#fCol').innerHTML=OX.v.map((v,k)=>`<button aria-pressed="${k===0}" data-k="${k}" aria-label="${v[0]}"><img src="${IMG(v[1])}" alt="" loading="lazy">${v[0]}</button>`).join('');
+$('#fSz').innerHTML=SIZES.map(s=>`<button aria-pressed="${s==='M'}" data-v="${s}">${s}</button>`).join('');
+function fRender(sw){
+ const v=OX.v[fit.k],g=$('#fitG'),old=g.querySelector('img');
+ const put=()=>{g.innerHTML=hook+`<img src="${IMG(v[1])}" alt="${OX.n} in ${v[0]}">`};
+ if(old&&sw&&!RM){old.classList.add('fade');setTimeout(put,180)}else put();
+ $('#fColN').textContent=v[0];$('#fitP').textContent=inr(OX.price);$('#fFit').textContent=`Size ${fit.size}: ${FITS[fit.size]}. Regular fit, true to size.`;
+ if(sw&&!RM)fitS.v+=4;
+}
+$('#fCol').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit.k=+b.dataset.k;for(const x of $('#fCol').children)x.setAttribute('aria-pressed',x===b);fRender(true)};
+$('#fSz').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit.size=b.dataset.v;for(const x of $('#fSz').children)x.setAttribute('aria-pressed',x===b);fRender(false)};
 fRender(false);
-$('#fAdd').onclick=e=>{const t=FT.find(x=>x[0]===fit.type)[1];add({custom:{...fit},n:`Custom ${t}${fit.mono?' · '+fit.mono:''}`,price:fPrice(),size:fit.size},e.currentTarget)};
+$('#fAdd').onclick=e=>add({pid:'oxford',n:OX.n,price:OX.price,size:fit.size,color:fit.k},e.currentTarget);
 
 /* main loop */
 let mqHalf=0;
@@ -574,9 +581,9 @@ const drawer=$('#drawer');let bag=[];
 try{bag=JSON.parse(localStorage.getItem('kcc-bag3')||'[]')}catch(e){bag=[]}
 const save=()=>{try{localStorage.setItem('kcc-bag3',JSON.stringify(bag))}catch(e){}};
 const key=x=>JSON.stringify([x.pid,x.custom,x.size,x.color]);
-function thumb(x){if(x.custom)return garment(custP(x.custom),{hanger:false,mono:x.custom.mono});const p=P.find(q=>q.id===x.pid);return p?photo(p,x.color||0):''}
+function thumb(x){const p=P.find(q=>q.id===x.pid);return p?photo(p,x.color||0):''}
 function renderBag(){
- bag=bag.filter(x=>x.custom||P.some(q=>q.id===x.pid));
+ bag=bag.filter(x=>!x.custom&&P.some(q=>q.id===x.pid));
  const n=bag.reduce((a,x)=>a+x.q,0),sub=bag.reduce((a,x)=>a+x.q*x.price,0);
  $('#bagCount').textContent=n;$('#sub').textContent=inr(sub);
  const need=2999-sub;$('#ship').innerHTML=(need>0?`Add <b>${inr(need)}</b> more for free shipping`:'You have free shipping')+`<div class="tr"><i style="width:${Math.min(100,sub/2999*100)}%"></i></div>`;
