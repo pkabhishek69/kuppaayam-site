@@ -45,6 +45,13 @@ drop policy if exists "admins manage products" on public.products;
 create policy "admins manage products" on public.products
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Make the tables reachable through the API (needed when automatic API access is off)
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.products to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- 3. Image storage (public to read, only admins can upload or delete)
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
@@ -68,4 +75,4 @@ create policy "admins delete product images" on storage.objects
 
 -- 4. Your admin login: change the email below to the shop owner's email, then run.
 --    Then create the same user in Authentication -> Users -> Add user (with a password).
-insert into public.admins (email) values ('owner@example.com') on conflict do nothing;
+insert into public.admins (email) values ('owner@kuppayam.com') on conflict do nothing;
