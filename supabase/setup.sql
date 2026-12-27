@@ -75,4 +75,4 @@ create policy "admins delete product images" on storage.objects
 
 -- 4. Your admin login: change the email below to the shop owner's email, then run.
 --    Then create the same user in Authentication -> Users -> Add user (with a password).
-insert into public.admins (email) values ('owner@kuppayam.com') on conflict do nothing;
+insert into public.admins (email) values ('owner@example.com') on conflict do nothing;
